@@ -53,7 +53,7 @@ sealed class BootstrapSource {
 
 object LocalEnvironmentManager {
 
-    private fun bundledBootstrapAssetName(): String = "bootstrap-${getTargetArch()}.zip"
+    private fun bundledBootstrapAssetName(): String = "bootstrap-${getBootstrapArch()}.zip"
 
     fun hasBundledBootstrap(context: Context): Boolean = try {
         context.assets.list("")?.contains(bundledBootstrapAssetName()) == true
