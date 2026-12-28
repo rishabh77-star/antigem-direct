@@ -205,7 +205,19 @@ internal fun LinuxSetupStep(
             } else null
         )
     }
-    LaunchedEffect(Unit) { LocalEnvironmentManager.resumeSetup(context) }
+    LaunchedEffect(Unit) {
+        LocalEnvironmentManager.resumeSetup(context)
+        if (!unsupported && !LocalEnvironmentManager.isInstalled(context) &&
+            LocalEnvironmentManager.hasBundledBootstrap(context) &&
+            !LocalEnvironmentManager.installerState.value.isInstalling()
+        ) {
+            LocalEnvironmentManager.launchInstall(
+                context,
+                authPreferences,
+                BootstrapSource.BundledAsset
+            )
+        }
+    }
     var terminalOpen by rememberSaveable { mutableStateOf(false) }
     val installing = installerState.isInstalling()
     val packagesPending = installerState is LocalInstallerState.Packages

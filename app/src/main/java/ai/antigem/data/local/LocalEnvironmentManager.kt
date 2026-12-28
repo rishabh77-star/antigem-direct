@@ -47,10 +47,19 @@ data class DeviceHardwareInfo(
 
 sealed class BootstrapSource {
     data object Official : BootstrapSource()
+    data object BundledAsset : BootstrapSource()
     data class LocalZipUri(val uri: android.net.Uri) : BootstrapSource()
 }
 
 object LocalEnvironmentManager {
+
+    private fun bundledBootstrapAssetName(): String = "bootstrap-${getTargetArch()}.zip"
+
+    fun hasBundledBootstrap(context: Context): Boolean = try {
+        context.assets.list("")?.contains(bundledBootstrapAssetName()) == true
+    } catch (_: Exception) {
+        false
+    }
 
     private const val TAG = "LocalEnvironmentManager"
     // Minimum 10 MB required for a real Termux bootstrap archive
@@ -1003,6 +1012,44 @@ object LocalEnvironmentManager {
                         if (tempZipFile.exists()) tempZipFile.delete()
                         val errorMsg = if (StorageSpace.isOutOfSpace(e)) StorageSpace.outOfSpaceMessage(ENV_LABEL)
                             else L.local.environmentManager.downloadFailedValue(e.message ?: L.local.environmentManager.networkError)
+                        updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
+                        _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
+                        return@withContext false
+                    }
+                }
+
+                BootstrapSource.BundledAsset -> {
+                    val assetName = bundledBootstrapAssetName()
+                    _installerState.value = LocalInstallerState.Downloading(
+                        bytesDownloaded = 0L,
+                        totalBytes = 35 * 1024 * 1024L,
+                        progressFraction = 0.25f,
+                        speedText = L.local.environmentManager.importingFile,
+                        currentPackageName = assetName
+                    )
+                    updateInstallNotification(appContext, L.local.environmentManager.importingLinuxRootfs, assetName, -1, force = true)
+                    try {
+                        val buffer = ByteArray(64 * 1024)
+                        FileOutputStream(tempZipFile).use { outStream ->
+                            appContext.assets.open(assetName).use { input ->
+                                var read: Int
+                                while (input.read(buffer).also { read = it } != -1) {
+                                    outStream.write(buffer, 0, read)
+                                }
+                            }
+                        }
+                        finalDownloadedSize = tempZipFile.length()
+                        if (finalDownloadedSize < MIN_BOOTSTRAP_SIZE_BYTES || !validateArchiveIntegrity(tempZipFile)) {
+                            tempZipFile.delete()
+                            val errorMsg = "Bundled bootstrap archive ($assetName) is invalid"
+                            updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
+                            _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
+                            return@withContext false
+                        }
+                        downloadSucceeded = true
+                    } catch (e: Exception) {
+                        tempZipFile.delete()
+                        val errorMsg = e.localizedMessage ?: e.message ?: "Failed to read bundled bootstrap"
                         updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
                         _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
                         return@withContext false

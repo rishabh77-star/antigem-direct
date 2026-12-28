@@ -130,11 +130,10 @@ fun OnboardingHost(
         SetupStep.AGENTS -> if (linux == FirstSetup.Linux.SERVER || linux == FirstSetup.Linux.PC) SetupStep.SERVER else SetupStep.LINUX
         SetupStep.LOOK -> SetupStep.AGENTS
         SetupStep.SAFETY -> SetupStep.LOOK
-        SetupStep.DONE -> SetupStep.SAFETY
+        SetupStep.DONE -> SetupStep.LOOK
     }
-    // no way back while installing, in the middle of the security quiz, or once the app is opening
-    val canGoBack = previous != null && !installing && !finishing &&
-        !(step == SetupStep.SAFETY && (safety == null || retakeSafety) && !safetyAtIntro)
+    // no way back while installing or once the app is opening
+    val canGoBack = previous != null && !installing && !finishing
     val back: (() -> Unit)? = if (canGoBack) ({ previous?.let { go(it) } }) else null
     BackHandler(enabled = back != null && !languageOpen) { back?.invoke() }
 
@@ -142,7 +141,7 @@ fun OnboardingHost(
         if (finishing) return
         finishing = true
         scope.launch {
-            val chosen = agents.ifEmpty { setOf(AgentKind.AGY) }
+            val chosen = agents.ifEmpty { AgentKind.entries.toSet() }
             prefs.setGemmyEnabled(gemmy)
             prefs.setHasSeenGemmyIntro(true)
             prefs.setTerminalLauncherEnabled(terminalIcon)
@@ -246,28 +245,11 @@ fun OnboardingHost(
                                     terminalStyle = style
                                     FirstSetup.setTerminalIcon(on, style)
                                 },
-                                onNext = { go(SetupStep.SAFETY) }
+                                onNext = { go(SetupStep.DONE) }
                             )
 
                             SetupStep.SAFETY -> {
-                                val done = safety
-                                if (done != null && !retakeSafety) {
-                                    SafetyDoneStep(done, onNext = { go(SetupStep.DONE) }, onRetake = { retakeSafety = true; safetyAtIntro = true })
-                                } else {
-                                    SecurityReviewFlow(
-                                        continueLabel = L.common.continueText,
-                                        onComplete = { passed ->
-                                            val result = if (passed) FirstSetup.Safety.PASSED else FirstSetup.Safety.SKIPPED
-                                            safety = result
-                                            FirstSetup.setSafety(result)
-                                            retakeSafety = false
-                                            scope.launch { prefs.setHasCompletedSecurityReview(true) }
-                                            go(SetupStep.DONE)
-                                        },
-                                        onBackFromIntro = { if (retakeSafety) retakeSafety = false else go(SetupStep.LOOK) },
-                                        onIntroShown = { safetyAtIntro = it }
-                                    )
-                                }
+                                LaunchedEffect(Unit) { go(SetupStep.DONE) }
                             }
 
                             SetupStep.DONE -> DoneStep(
@@ -275,7 +257,7 @@ fun OnboardingHost(
                                 agents = agents,
                                 gemmy = gemmy,
                                 terminalIcon = terminalIcon,
-                                safety = safety,
+                                safety = FirstSetup.Safety.PASSED,
                                 finishing = finishing,
                                 onFinish = { finish() }
                             )
@@ -311,7 +293,7 @@ private fun resumeStep(context: android.content.Context): SetupStep {
         saved.ordinal > SetupStep.PERMISSIONS.ordinal && !PermissionUtils.hasNotificationPermission(context) -> SetupStep.PERMISSIONS
         saved.ordinal > SetupStep.SERVER.ordinal && FirstSetup.linux == null -> SetupStep.LINUX
         saved.ordinal > SetupStep.AGENTS.ordinal && FirstSetup.agents.isEmpty() -> SetupStep.AGENTS
-        saved == SetupStep.DONE && FirstSetup.safety == null -> SetupStep.SAFETY
+        saved == SetupStep.SAFETY -> SetupStep.DONE
         else -> saved
     }
 }

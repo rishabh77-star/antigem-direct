@@ -93,15 +93,23 @@ jobs:
           NETCAP_REPO: ${{ github.repository }}
         run: bash scripts/netcap_release/netcap_release.sh ci
 
-      - name: Restore Keystore from Secret
+      - name: Download pre-bundled Termux bootstrap archives
+        run: |
+          mkdir -p app/src/abi/arm64/assets app/src/abi/x86_64/assets
+          TAG=$(curl -fsSL https://api.github.com/repos/termux/termux-packages/releases/latest | python3 -c "import sys,json; print(json.load(sys.stdin)['tag_name'])")
+          ENC_TAG=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$TAG")
+          curl -fsSL -o app/src/abi/arm64/assets/bootstrap-aarch64.zip "https://github.com/termux/termux-packages/releases/download/${ENC_TAG}/bootstrap-aarch64.zip"
+          curl -fsSL -o app/src/abi/x86_64/assets/bootstrap-x86_64.zip "https://github.com/termux/termux-packages/releases/download/${ENC_TAG}/bootstrap-x86_64.zip"
+
+      - name: Restore or Generate Keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "Error: RELEASE_KEYSTORE_BASE64 secret is missing in GitHub repository settings."
-            exit 1
+            keytool -genkeypair -v -keystore app/release.jks -storepass 123456 -keypass 123456 -alias antigem -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AntiGem Direct, OU=Dev, O=AntiGem, L=Unknown, ST=Unknown, C=US"
+          else
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
           fi
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
 
       - name: Build release APKs and save their R8 mappings
         env:

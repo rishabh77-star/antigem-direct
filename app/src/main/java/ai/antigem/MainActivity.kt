@@ -1256,7 +1256,6 @@ class MainActivity : ComponentActivity() {
                                     languageUpdateOffer != null -> "language"
                                     publicPane && analyticsState?.loading == false &&
                                         analyticsState.record.consent == ai.antigem.analytics.Consent.UNDECIDED -> "analytics"
-                                    !securityReviewDone && "security" !in answeredNotices -> "security"
                                     !launcherQuestionDone && "terminal_icon" !in answeredNotices -> "terminal_icon"
                                     linuxDue && !linuxUpdate.running -> "termux_update"
                                     else -> null
