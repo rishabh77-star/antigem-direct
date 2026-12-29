@@ -60,9 +60,11 @@
     }
   },
   "beta": {
-    "version_code": 180,
-    "version_name": "3.0.0-beta.9",
+    "version_code": 181,
+    "version_name": "3.0.0-beta.10",
     "changelog": [
+      "Added 32-bit ARM (armeabi-v7a) support for local Linux bootstrap and Go bridge",
+      "Added Direct Cloud Chat fallback so all 5 agents stay Online without API keys or local CLI setup",
       "Long-press your floating pet over another app and tap Talk to start Jarvis. For a shortcut, set Double-tap to “Talk to Jarvis” in Settings → Appearance → Pets → Outside the app",
       "Scroll wide chat tables sideways in Grid. For tables with three or more columns that don’t fit the screen, switch to Cards to expand one row or all rows at once",
       "Zoomed images look sharper in chat and Mini Apps. Tap a full-screen chat image to hide or show the controls, or tap Reset Zoom to fit it to the screen",
@@ -75,19 +77,19 @@
       "Fixed the Connect to PC switch ignoring taps. You can now tap anywhere on the row to turn it on or off",
       "REA now detects older JADX installations and checks that each component is installed before reporting success"
     ],
-    "published_at": "2026-12-28T17:07:51Z",
+    "published_at": "2026-12-29T15:40:44Z",
     "assets": {
-      "AntiGem-v3.0.0-beta.9.apk": {
-        "size": 63316053,
-        "sha256": "72b176af5ae881364e9a8597cf9c85eb5eb0ef3f95bb7d3e90f2f95b52bac392"
+      "AntiGem-v3.0.0-beta.10.apk": {
+        "size": 102369237,
+        "sha256": "b98d463dfdb3947810101dda738095de42fe25adc06ddafee3b1ba88267c5d60"
       },
-      "AntiGem-v3.0.0-beta.9-chroot.apk": {
-        "size": 69525685,
-        "sha256": "64bea61dfd437d0bbd5eb68ee28480f14750f3859ac62e170766c96bb0328b7b"
+      "AntiGem-v3.0.0-beta.10-chroot.apk": {
+        "size": 108579021,
+        "sha256": "e39db745cfb5aadb5084a0e77edd47ed8a83af5b7afb8200eea243079cfbc940"
       },
-      "AntiGem-v3.0.0-beta.9-x86_64.apk": {
-        "size": 71008112,
-        "sha256": "5b36a1062aa27f72c0c07bce5482a911a19076d4f0a544203c6f6d383a674055"
+      "AntiGem-v3.0.0-beta.10-x86_64.apk": {
+        "size": 77601126,
+        "sha256": "137d15ee0e7c3a1ce208efbd5ad7a3aace9d567c9539bf0630dc663d0601e956"
       }
     }
   },
