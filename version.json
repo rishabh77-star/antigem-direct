@@ -45,9 +45,11 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 181,
-    "version_name": "3.0.0-beta.10",
+    "version_code": 182,
+    "version_name": "3.0.0-beta.11",
     "changelog": [
+      "Fixed send gate blocking chat when local CLI is not installed",
+      "Added real file and Termux shell tool execution to DirectCloudChatEngine for all 5 agents",
       "Added 32-bit ARM (armeabi-v7a) support for local Linux bootstrap and Go bridge",
       "Added Direct Cloud Chat fallback so all 5 agents stay Online without API keys or local CLI setup",
       "Long-press your floating pet over another app and tap Talk to start Jarvis. For a shortcut, set Double-tap to “Talk to Jarvis” in Settings → Appearance → Pets → Outside the app",

@@ -1018,13 +1018,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (delivery == null) rememberCopies(chatId, refs, attachments)
                 context?.fingerprint?.let { stampGlobalContext(chatId, it) }
                 if (memory != null) ai.antigem.data.memory.AgentMemory.markSent(chatId ?: currentConversation.value?.id)
-                val activeAgent = currentConversation.value?.agent
+                val activeAgent = currentConversation.value?.agent ?: newChatAgent.value
                 if (!isAgentLocallyReady(activeAgent)) {
                     outgoing?.let { finishSend(it.start.id, restore = false) }
+                    val directId = chatId?.takeIf { it.isNotBlank() } ?: "direct_${activeAgent.name}"
+                    val workspace = selectedProject.value?.path
                     ai.antigem.data.agent.DirectCloudChatEngine.sendMessage(
+                        getApplication(),
                         activeAgent,
-                        chatId ?: "direct_${activeAgent?.name ?: "agy"}",
-                        prepared
+                        directId,
+                        prepared,
+                        workspace
                     )
                     return
                 }
@@ -1685,7 +1689,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ai.antigem.data.agent.DirectCloudChatEngine.messages
         ) { conv, msgs, loading, _, directMsgs ->
             val out = ChatTails.pick(conv?.id, conv?.agent, messagesForChat(conv, msgs), loading)
-            val directKey = conv?.id?.takeIf { it.isNotBlank() } ?: "direct_${conv?.agent?.name ?: "agy"}"
+            val directKey = conv?.id?.takeIf { it.isNotBlank() } ?: "direct_${(conv?.agent ?: newChatAgent.value).name}"
             val directForChat = directMsgs.filter { it.conversationId == directKey }
             val merged = if (directForChat.isEmpty()) out else out + directForChat
             val shownLoading = loading || ChatTails.awaitingAgent(conv?.id)
