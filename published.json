@@ -60,9 +60,11 @@
     }
   },
   "beta": {
-    "version_code": 181,
-    "version_name": "3.0.0-beta.10",
+    "version_code": 182,
+    "version_name": "3.0.0-beta.11",
     "changelog": [
+      "Fixed send gate blocking chat when local CLI is not installed",
+      "Added real file and Termux shell tool execution to DirectCloudChatEngine for all 5 agents",
       "Added 32-bit ARM (armeabi-v7a) support for local Linux bootstrap and Go bridge",
       "Added Direct Cloud Chat fallback so all 5 agents stay Online without API keys or local CLI setup",
       "Long-press your floating pet over another app and tap Talk to start Jarvis. For a shortcut, set Double-tap to “Talk to Jarvis” in Settings → Appearance → Pets → Outside the app",
@@ -77,19 +79,19 @@
       "Fixed the Connect to PC switch ignoring taps. You can now tap anywhere on the row to turn it on or off",
       "REA now detects older JADX installations and checks that each component is installed before reporting success"
     ],
-    "published_at": "2026-12-29T15:40:44Z",
+    "published_at": "2026-12-29T16:40:23Z",
     "assets": {
-      "AntiGem-v3.0.0-beta.10.apk": {
-        "size": 102369237,
-        "sha256": "b98d463dfdb3947810101dda738095de42fe25adc06ddafee3b1ba88267c5d60"
+      "AntiGem-v3.0.0-beta.11.apk": {
+        "size": 102367285,
+        "sha256": "9e62dd4be68abd0c9474780fb1a8c00a88a012b5904d4a10ee775c762eec9135"
       },
-      "AntiGem-v3.0.0-beta.10-chroot.apk": {
-        "size": 108579021,
-        "sha256": "e39db745cfb5aadb5084a0e77edd47ed8a83af5b7afb8200eea243079cfbc940"
+      "AntiGem-v3.0.0-beta.11-chroot.apk": {
+        "size": 108578065,
+        "sha256": "9dc16f39fd3b256189871081e3e99a9c37eb7c10ed97640fa382dadc98f73488"
       },
-      "AntiGem-v3.0.0-beta.10-x86_64.apk": {
-        "size": 77601126,
-        "sha256": "137d15ee0e7c3a1ce208efbd5ad7a3aace9d567c9539bf0630dc663d0601e956"
+      "AntiGem-v3.0.0-beta.11-x86_64.apk": {
+        "size": 77581490,
+        "sha256": "259d8a85147292c70ded194477556861a6933a0068976d0e1d0297b483d125eb"
       }
     }
   },
