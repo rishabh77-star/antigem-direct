@@ -45,9 +45,11 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 180,
-    "version_name": "3.0.0-beta.9",
+    "version_code": 181,
+    "version_name": "3.0.0-beta.10",
     "changelog": [
+      "Added 32-bit ARM (armeabi-v7a) support for local Linux bootstrap and Go bridge",
+      "Added Direct Cloud Chat fallback so all 5 agents stay Online without API keys or local CLI setup",
       "Long-press your floating pet over another app and tap Talk to start Jarvis. For a shortcut, set Double-tap to “Talk to Jarvis” in Settings → Appearance → Pets → Outside the app",
       "Scroll wide chat tables sideways in Grid. For tables with three or more columns that don’t fit the screen, switch to Cards to expand one row or all rows at once",
       "Zoomed images look sharper in chat and Mini Apps. Tap a full-screen chat image to hide or show the controls, or tap Reset Zoom to fit it to the screen",

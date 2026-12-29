@@ -734,8 +734,12 @@ object LocalEnvironmentManager {
         return header + "\n" + body + "\n"
     }
 
-    /** A 32-bit-only phone (no 64-bit ABI): the local Linux environment cannot run on it. */
-    fun isUnsupported32BitDevice(): Boolean = Build.SUPPORTED_64_BIT_ABIS.isNullOrEmpty()
+    /** Supported ABIs: arm64-v8a, x86_64, and armeabi-v7a (32-bit ARM). */
+    fun isArm32Device(): Boolean =
+        Build.SUPPORTED_64_BIT_ABIS.isNullOrEmpty() && Build.SUPPORTED_ABIS?.contains("armeabi-v7a") == true
+
+    fun isUnsupported32BitDevice(): Boolean =
+        Build.SUPPORTED_64_BIT_ABIS.isNullOrEmpty() && !isArm32Device()
 
     /** The bundled glibc's loader, for the CPU this APK was built for (Gradle `-Pabi`, see app/build.gradle.kts). */
     val GLIBC_LOADER: String =
@@ -749,8 +753,11 @@ object LocalEnvironmentManager {
     val GLIBC_SIGSYS_SHIM: String? = if (ai.antigem.BuildConfig.TARGET_ABI == "x86_64") "libantigem_sigsys.so" else null
 
     // Match the bundled bridge and glibc even on devices advertising several ABIs.
-    fun getBootstrapArch(): String =
-        if (ai.antigem.BuildConfig.TARGET_ABI == "x86_64") "x86_64" else "aarch64"
+    fun getBootstrapArch(): String = when {
+        ai.antigem.BuildConfig.TARGET_ABI == "x86_64" -> "x86_64"
+        isArm32Device() -> "arm"
+        else -> "aarch64"
+    }
 
     fun getDeviceHardwareInfo(): DeviceHardwareInfo {
         val arch = getBootstrapArch()

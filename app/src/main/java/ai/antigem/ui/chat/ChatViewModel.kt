@@ -277,7 +277,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val isConversationsLoading = agyBackend.isConversationsLoading
     val artifacts = agyBackend.artifacts
     val pendingApprovals = agyBackend.pendingApprovals
-    val isStreaming = byAgent(agyBackend.isStreaming, claudeBackend.isStreaming, openCodeBackend.isStreaming, codexBackend.isStreaming, localBackend.isStreaming, dshBackend.isStreaming)
+    val isStreaming = combine(
+        byAgent(agyBackend.isStreaming, claudeBackend.isStreaming, openCodeBackend.isStreaming, codexBackend.isStreaming, localBackend.isStreaming, dshBackend.isStreaming),
+        ai.antigem.data.agent.DirectCloudChatEngine.isStreaming
+    ) { a, b -> a || b }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val availableModels = byAgent(agyBackend.availableModels, claudeBackend.availableModels, openCodeBackend.availableModels, codexBackend.availableModels, localBackend.availableModels, dshBackend.availableModels)
     val enabledModelIds = agyBackend.enabledModelIds
     val enabledModels = byAgent(agyBackend.enabledModels, claudeBackend.availableModels, openCodeBackend.availableModels, codexBackend.availableModels, localBackend.availableModels, dshBackend.availableModels)
@@ -1015,7 +1018,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (delivery == null) rememberCopies(chatId, refs, attachments)
                 context?.fingerprint?.let { stampGlobalContext(chatId, it) }
                 if (memory != null) ai.antigem.data.memory.AgentMemory.markSent(chatId ?: currentConversation.value?.id)
-                val backend = backendOf(currentConversation.value?.agent)
+                val activeAgent = currentConversation.value?.agent
+                if (!isAgentLocallyReady(activeAgent)) {
+                    outgoing?.let { finishSend(it.start.id, restore = false) }
+                    ai.antigem.data.agent.DirectCloudChatEngine.sendMessage(
+                        activeAgent,
+                        chatId ?: "direct_${activeAgent?.name ?: "agy"}",
+                        prepared
+                    )
+                    return
+                }
+                val backend = backendOf(activeAgent)
                 if (outgoing != null) startingSends[outgoing.key] = outgoing
                 store.sending = outgoing?.start
                 try {
@@ -1429,6 +1442,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun stopStreaming() {
+        ai.antigem.data.agent.DirectCloudChatEngine.stopStreaming()
         val key = selectedContextKey() ?: return
         if (_contextSend.value?.key == key || memoryWait?.outgoing?.key == key) {
             messageQueue.finished(key.agent, key.chat, stopped = true, userStop = true)
@@ -1663,10 +1677,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * newest part (see [ChatTails]).
      */
     val screenFeed: StateFlow<ScreenFeed> =
-        combine(store.currentConversation, agentMessages, agentLoading, ChatTails.version) { conv, msgs, loading, _ ->
+        combine(
+            store.currentConversation,
+            agentMessages,
+            agentLoading,
+            ChatTails.version,
+            ai.antigem.data.agent.DirectCloudChatEngine.messages
+        ) { conv, msgs, loading, _, directMsgs ->
             val out = ChatTails.pick(conv?.id, conv?.agent, messagesForChat(conv, msgs), loading)
+            val directKey = conv?.id?.takeIf { it.isNotBlank() } ?: "direct_${conv?.agent?.name ?: "agy"}"
+            val directForChat = directMsgs.filter { it.conversationId == directKey }
+            val merged = if (directForChat.isEmpty()) out else out + directForChat
             val shownLoading = loading || ChatTails.awaitingAgent(conv?.id)
-            ScreenFeed(conv?.id, out, shownLoading)
+            ScreenFeed(conv?.id, merged, shownLoading)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenFeed(store.currentConversation.value?.id, agentMessages.value, agentLoading.value))
 
     /** Messages of the chat on screen (see [screenFeed]). */
@@ -1705,6 +1728,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The agent of chat [id], looked up in the open chat first (read by the chat screen on every update). */
     private fun openAgentOf(id: String): AgentKind = store.currentConversation.value?.takeIf { it.id == id }?.agent ?: agentOf(id)
+
+    private fun isAgentLocallyReady(agent: AgentKind?): Boolean = when (agent) {
+        AgentKind.CLAUDE -> claudeBackend.status.value == ai.antigem.data.agent.claude.ClaudeStatus.READY
+        AgentKind.OPENCODE -> openCodeBackend.state.value == ai.antigem.data.agent.opencode.OpenCodeState.READY
+        AgentKind.CODEX -> codexBackend.state.value == ai.antigem.data.agent.codex.CodexState.READY
+        AgentKind.DSH -> dshBackend.state.value == ai.antigem.data.agent.dsh.DshState.READY
+        AgentKind.LOCAL -> true
+        else -> systemConnectionState.value.canSend && !agyBackend.isReconnecting.value && !agyBackend.readFailed.value
+    }
 
     private fun backendOf(agent: AgentKind?): ai.antigem.data.agent.AgentChatBackend = when (agent) {
         AgentKind.CLAUDE -> claudeBackend

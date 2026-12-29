@@ -109,7 +109,8 @@ object LocalServerManager {
     }
 
     /** The IDE bridge is shipped xz-compressed (see compressAgyIdeBridge in app/build.gradle.kts). */
-    private const val BRIDGE_ASSET = "agy_ide_bridge.xz"
+    private val BRIDGE_ASSET: String
+        get() = if (LocalEnvironmentManager.isArm32Device()) "agy_ide_bridge_arm.xz" else "agy_ide_bridge.xz"
 
     /** Opens assets/bin/[assetName], decompressing it on the fly when it is an .xz file. */
     private fun openBinAsset(context: Context, assetName: String): java.io.InputStream {

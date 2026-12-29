@@ -99,6 +99,7 @@ jobs:
           TAG=$(curl -fsSL https://api.github.com/repos/termux/termux-packages/releases/latest | python3 -c "import sys,json; print(json.load(sys.stdin)['tag_name'])")
           ENC_TAG=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$TAG")
           curl -fsSL -o app/src/abi/arm64/assets/bootstrap-aarch64.zip "https://github.com/termux/termux-packages/releases/download/${ENC_TAG}/bootstrap-aarch64.zip"
+          curl -fsSL -o app/src/abi/arm64/assets/bootstrap-arm.zip "https://github.com/termux/termux-packages/releases/download/${ENC_TAG}/bootstrap-arm.zip"
           curl -fsSL -o app/src/abi/x86_64/assets/bootstrap-x86_64.zip "https://github.com/termux/termux-packages/releases/download/${ENC_TAG}/bootstrap-x86_64.zip"
 
       - name: Restore or Generate Keystore

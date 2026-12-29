@@ -390,6 +390,48 @@ val compressAgyIdeBridge = tasks.register<Exec>("compressAgyIdeBridge") {
   commandLine("sh", "-c", "xz -6 -T1 -c \"$1\" > \"$2\"", "sh", rawFile.absolutePath, File(binDir, "agy_ide_bridge.xz").absolutePath)
 }
 
+val agyIdeBridgeArmRaw = layout.buildDirectory.file("intermediates/agyIdeBridge/agy_ide_bridge_arm")
+val buildAgyIdeBridgeArm = tasks.register<Exec>("buildAgyIdeBridgeArm") {
+  dependsOn(syncBridgeVersion)
+  onlyIf { !isX86 }
+  val bridgeSourceDir = layout.projectDirectory.dir("../agy_ide_bridge")
+  val rawFile = agyIdeBridgeArmRaw.get().asFile
+
+  doFirst {
+    rawFile.parentFile.mkdirs()
+    val host = if (System.getProperty("os.name").startsWith("Mac")) "darwin-x86_64" else "linux-x86_64"
+    val sdkDir = androidComponents.sdkComponents.sdkDirectory.get().asFile
+    val ndkRoots = listOfNotNull(System.getenv("ANDROID_NDK_HOME"), System.getenv("ANDROID_NDK_LATEST_HOME")).map(::File) +
+      (sdkDir.resolve("ndk").listFiles()?.sortedByDescending { it.name } ?: emptyList())
+    val clang = ndkRoots.map { File(it, "toolchains/llvm/prebuilt/$host/bin/armv7a-linux-androideabi24-clang") }.firstOrNull { it.exists() }
+    if (clang != null) {
+      environment("CGO_ENABLED", "1")
+      environment("CC", clang.absolutePath)
+    }
+  }
+
+  workingDir = bridgeSourceDir.asFile
+  environment("GOOS", "android")
+  environment("GOARCH", "arm")
+  environment("GOARM", "7")
+  commandLine("go", "build", "-ldflags=-s -w -checklinkname=0", "-o", rawFile.absolutePath, "main.go")
+}
+
+val compressAgyIdeBridgeArm = tasks.register<Exec>("compressAgyIdeBridgeArm") {
+  dependsOn(buildAgyIdeBridgeArm)
+  onlyIf { !isX86 }
+  val binDir = layout.projectDirectory.dir("src/main/assets/bin").asFile
+  val rawFile = agyIdeBridgeArmRaw.get().asFile
+  inputs.file(rawFile)
+  outputs.file(File(binDir, "agy_ide_bridge_arm.xz"))
+
+  doFirst {
+    binDir.mkdirs()
+  }
+
+  commandLine("sh", "-c", "xz -6 -T1 -c \"$1\" > \"$2\"", "sh", rawFile.absolutePath, File(binDir, "agy_ide_bridge_arm.xz").absolutePath)
+}
+
 // The Network Interceptor engine built from ../netcap for the builds that pack it (bundlesNetcap: debug ones by
 // default), xz-compressed into their own assets by NetcapAssetTask. Release builds download the pinned one instead.
 val netcapRaw = layout.buildDirectory.file("intermediates/netcap/netcap")
@@ -463,7 +505,7 @@ val copyScriptsToAssets = tasks.register<Copy>("copyScriptsToAssets") {
 }
 
 tasks.named("preBuild") {
-  dependsOn(compressAgyIdeBridge, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
+  dependsOn(compressAgyIdeBridge, compressAgyIdeBridgeArm, deleteLegacyNetcapAsset, deleteLegacyLinuxBridgeAsset, copyScriptsToAssets)
 }
 
 

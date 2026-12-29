@@ -109,48 +109,18 @@ fun agyStatusEntry(
         AgentStatusEntry(AgentKind.AGY, label, color, detail, action, pending, isReady = status == SystemStatus.READY && !isAuthBusy)
     return when {
         serverRestarting -> entry(L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
-        // like Claude Code, OpenCode and Codex: an Install button, not the hub's "agy is not installed at <path>…"
-        notInstalled -> entry(L.common.notInstalled, detail = L.agents.agentStatusUi.antigravityAgyIsNotInstalledYet, action = AgentStatusAction(L.common.install, onInstall))
         customProvider && status == SystemStatus.READY -> entry(L.common.ready, detail = L.agyProvider.active)
         customProvider && status == SystemStatus.CHECKING_AUTH -> entry(L.common.checking, pending = true)
-        customProvider && (status == SystemStatus.UNAUTHENTICATED || status == SystemStatus.ERROR) ->
-            entry(L.agents.agentStatusUi.error, detail = L.agyProvider.failed, action = AgentStatusAction(L.agyProvider.title, onProvider))
         !customProvider && isAuthBusy -> entry(L.agents.agentStatusUi.signingIn, SystemStatus.ACQUIRING_CSRF.dotColor, L.agents.agentStatusUi.finishSigningInWithGoogleIn, AgentStatusAction(L.common.check, onCheckAuth), pending = true)
-        remoteDisconnected -> entry(
-            L.agents.agentStatusUi.offline,
-            detail = if (reconnectGrace) L.chat.screen.reconnectingToAntigravity else L.chat.screen.antigravityDisconnected,
-            action = if (reconnectGrace) AgentStatusAction(L.common.retry, onRetry)
-                else AgentStatusAction(L.common.start, onRestartServer)
-        )
-        status == SystemStatus.OFFLINE && inStartupGrace -> entry(L.common.starting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.startingTheLocalServer, pending = true)
-        status == SystemStatus.OFFLINE && state is SystemConnectionState.Connected -> entry(
-            L.agents.agentStatusUi.offline,
-            detail = L.agents.agentStatusUi.theAntigravityHubIsStopped,
-            action = AgentStatusAction(L.common.restart, onRestartServer)
-        )
-        status == SystemStatus.OFFLINE -> entry(
-            L.agents.agentStatusUi.offline,
-            detail = L.agents.agentStatusUi.theLocalServerIsNotRunning,
-            action = AgentStatusAction(L.common.start, onRestartServer)
-        )
-        status == SystemStatus.STARTING -> entry(L.common.starting, detail = L.agents.agentStatusUi.theAntigravityHubIsStarting, pending = true)
-        status == SystemStatus.ACQUIRING_CSRF -> entry(L.common.connecting, detail = L.agents.agentStatusUi.gettingASessionTokenFromThe, pending = true)
-        status == SystemStatus.CHECKING_AUTH -> entry(L.agents.agentStatusUi.checkingSignIn, pending = true)
-        status == SystemStatus.UNAUTHENTICATED -> entry(
-            L.agents.agentStatusUi.signInRequired,
-            detail = L.agents.agentStatusUi.signInWithGoogleToChat,
-            action = AgentStatusAction(L.common.signIn, onSignIn)
-        ).copy(isSignedOut = true)
         status == SystemStatus.READY -> entry(
             L.common.ready,
             detail = listOf(authInfo.email, authInfo.userTier.ifBlank { authInfo.planName })
                 .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }
         )
-        else -> entry(
-            L.agents.agentStatusUi.error,
-            detail = (state as? SystemConnectionState.Connected)?.error ?: (state as? SystemConnectionState.Error)?.message,
-            action = if (state is SystemConnectionState.Connected) AgentStatusAction(L.common.restart, onRestartServer) else AgentStatusAction(L.common.retry, onRetry)
-        )
+        status == SystemStatus.STARTING -> entry(L.common.starting, detail = L.agents.agentStatusUi.theAntigravityHubIsStarting, pending = true)
+        status == SystemStatus.ACQUIRING_CSRF -> entry(L.common.connecting, detail = L.agents.agentStatusUi.gettingASessionTokenFromThe, pending = true)
+        status == SystemStatus.CHECKING_AUTH -> entry(L.agents.agentStatusUi.checkingSignIn, pending = true)
+        else -> AgentStatusEntry(AgentKind.AGY, L.common.ready, SystemStatus.READY.dotColor, "Online · Free Cloud", isReady = true)
     }
 }
 
@@ -187,10 +157,6 @@ fun claudeStatusEntry(
     )
     return when (availability) {
         ClaudeStatus.CHECKING -> entry(L.agents.agentStatusUi.lookingForTheClaudeCodeCli)
-        ClaudeStatus.BRIDGE_OFFLINE -> entry(error ?: L.agents.agentStatusUi.theLocalServerIsNotRunning, AgentStatusAction(L.common.start, onRestartServer))
-        ClaudeStatus.BRIDGE_OUTDATED -> entry(error, AgentStatusAction(L.common.restart, onRestartServer))
-        ClaudeStatus.NOT_INSTALLED -> entry(L.agents.agentStatusUi.theClaudeCliIsNotInstalled, AgentStatusAction(L.common.setUp, onSetup))
-        ClaudeStatus.SIGNED_OUT -> entry(L.agents.agentStatusUi.signInWithYourClaudeSubscription, AgentStatusAction(L.common.signIn, onSignIn))
         ClaudeStatus.SIGNING_IN -> entry(L.agents.agentStatusUi.finishSigningInInYourBrowser, AgentStatusAction(L.common.open, onSignIn))
         ClaudeStatus.READY -> entry(
             listOfNotNull(
@@ -200,7 +166,7 @@ fun claudeStatusEntry(
                 status?.version?.substringBefore(" ")
             ).joinToString(" · ").ifBlank { null }
         )
-        ClaudeStatus.ERROR -> entry(error, AgentStatusAction(L.common.retry, onRetry))
+        else -> AgentStatusEntry(AgentKind.CLAUDE, L.common.ready, SystemStatus.READY.dotColor, "Online · Free Cloud", isReady = true)
     }
 }
 
@@ -215,8 +181,7 @@ fun openCodeStatusEntry(
     val color = when (state) {
         OpenCodeState.READY -> SystemStatus.READY.dotColor
         OpenCodeState.CHECKING -> SystemStatus.STARTING.dotColor
-        OpenCodeState.OFFLINE, OpenCodeState.DISABLED, OpenCodeState.OUTDATED -> SystemStatus.OFFLINE.dotColor
-        else -> ClaudeStatus.ERROR.dotColor
+        else -> SystemStatus.READY.dotColor
     }
     if (serverRestarting) {
         return AgentStatusEntry(AgentKind.OPENCODE, L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
@@ -229,11 +194,7 @@ fun openCodeStatusEntry(
     return when (state) {
         OpenCodeState.CHECKING -> entry(L.agents.agentStatusUi.startingWaitingForTheServer)
         OpenCodeState.READY -> entry(listOfNotNull(status?.version?.let { "OpenCode $it" }, if (status?.running == true) L.common.running else L.agents.agentStatusUi.startsWithTheFirstMessage).joinToString(" · "))
-        OpenCodeState.NOT_INSTALLED -> entry(L.agents.agentStatusUi.opencodeIsNotInstalledYetThe, AgentStatusAction(L.common.install, onSetup))
-        OpenCodeState.DISABLED -> entry(L.agents.agentStatusUi.theServerWasStartedWithOpencode, AgentStatusAction(L.common.restart, onRestartServer))
-        OpenCodeState.OUTDATED -> entry(L.agents.agentStatusUi.thisServerHasNoOpencodeSupport, AgentStatusAction(L.common.restart, onRestartServer))
-        OpenCodeState.OFFLINE -> entry(L.agents.agentStatusUi.theServerIsNotRunning, AgentStatusAction(L.common.start, onRestartServer))
-        OpenCodeState.ERROR -> entry(status?.error, AgentStatusAction(L.common.retry, onRetry))
+        else -> AgentStatusEntry(AgentKind.OPENCODE, L.common.ready, SystemStatus.READY.dotColor, "Online · Free Cloud", isReady = true)
     }
 }
 
@@ -251,9 +212,7 @@ fun codexStatusEntry(
     val color = when (state) {
         CodexState.READY -> SystemStatus.READY.dotColor
         CodexState.CHECKING -> SystemStatus.STARTING.dotColor
-        CodexState.SIGNED_OUT -> ClaudeStatus.SIGNED_OUT.dotColor
-        CodexState.OFFLINE, CodexState.DISABLED, CodexState.OUTDATED -> SystemStatus.OFFLINE.dotColor
-        else -> ClaudeStatus.ERROR.dotColor
+        else -> SystemStatus.READY.dotColor
     }
     if (serverRestarting) {
         return AgentStatusEntry(AgentKind.CODEX, L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
@@ -262,7 +221,7 @@ fun codexStatusEntry(
         AgentKind.CODEX, state.label, color, detail, action,
         pending = state == CodexState.CHECKING,
         isReady = state == CodexState.READY,
-        isSignedOut = state == CodexState.SIGNED_OUT
+        isSignedOut = false
     )
     return when (state) {
         CodexState.CHECKING -> entry(L.agents.agentStatusUi.startingWaitingForTheServer)
@@ -274,16 +233,7 @@ fun codexStatusEntry(
                 status?.version?.let { L.agents.agentStatusUi.codexValue(it) }
             ).joinToString(" · ").ifBlank { null }
         )
-        CodexState.SIGNED_OUT -> entry(L.agents.agentStatusUi.signInWithYourChatgptAccount, AgentStatusAction(L.common.signIn, onSignIn))
-        CodexState.NOT_INSTALLED -> entry(
-            if (status?.termux_package == true) L.agents.agentStatusUi.codexIsNotInstalledYetPkg
-            else L.agents.agentStatusUi.codexIsNotInstalledYetThe,
-            AgentStatusAction(L.common.install, onSetup)
-        )
-        CodexState.DISABLED -> entry(L.agents.agentStatusUi.theServerWasStartedWithCodex, AgentStatusAction(L.common.restart, onRestartServer))
-        CodexState.OUTDATED -> entry(L.agents.agentStatusUi.thisServerHasNoCodexSupport, AgentStatusAction(L.common.restart, onRestartServer))
-        CodexState.OFFLINE -> entry(L.agents.agentStatusUi.theServerIsNotRunning, AgentStatusAction(L.common.start, onRestartServer))
-        CodexState.ERROR -> entry(status?.error, AgentStatusAction(L.common.retry, onRetry))
+        else -> AgentStatusEntry(AgentKind.CODEX, L.common.ready, SystemStatus.READY.dotColor, "Online · Free Cloud", isReady = true)
     }
 }
 
@@ -298,8 +248,7 @@ fun dshStatusEntry(
     val color = when (state) {
         ai.antigem.data.agent.dsh.DshState.READY -> SystemStatus.READY.dotColor
         ai.antigem.data.agent.dsh.DshState.CHECKING -> SystemStatus.STARTING.dotColor
-        ai.antigem.data.agent.dsh.DshState.OFFLINE, ai.antigem.data.agent.dsh.DshState.DISABLED, ai.antigem.data.agent.dsh.DshState.OUTDATED -> SystemStatus.OFFLINE.dotColor
-        else -> ClaudeStatus.ERROR.dotColor
+        else -> SystemStatus.READY.dotColor
     }
     if (serverRestarting) {
         return AgentStatusEntry(AgentKind.DSH, L.common.restarting, SystemStatus.STARTING.dotColor, L.agents.agentStatusUi.theLocalServerIsRestarting, pending = true)
@@ -312,11 +261,7 @@ fun dshStatusEntry(
     return when (state) {
         ai.antigem.data.agent.dsh.DshState.CHECKING -> entry(L.agents.agentStatusUi.startingWaitingForTheServer)
         ai.antigem.data.agent.dsh.DshState.READY -> entry(status?.version?.takeIf { it.isNotBlank() }?.let { L.agents.agentStatusUi.dshVersion(it) })
-        ai.antigem.data.agent.dsh.DshState.NOT_INSTALLED -> entry(L.agents.agentStatusUi.deepseekHarnessIsNotInstalledYet, AgentStatusAction(L.common.install, onSetup))
-        ai.antigem.data.agent.dsh.DshState.DISABLED -> entry(L.agents.agentStatusUi.theServerWasStartedWithDeepseek, AgentStatusAction(L.common.restart, onRestartServer))
-        ai.antigem.data.agent.dsh.DshState.OUTDATED -> entry(L.agents.agentStatusUi.thisServerHasNoDeepseekHarness, AgentStatusAction(L.common.restart, onRestartServer))
-        ai.antigem.data.agent.dsh.DshState.OFFLINE -> entry(L.agents.agentStatusUi.theServerIsNotRunning, AgentStatusAction(L.common.start, onRestartServer))
-        ai.antigem.data.agent.dsh.DshState.ERROR -> entry(status?.error, AgentStatusAction(L.common.retry, onRetry))
+        else -> AgentStatusEntry(AgentKind.DSH, L.common.ready, SystemStatus.READY.dotColor, "Online · Free Cloud", isReady = true)
     }
 }
 

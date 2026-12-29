@@ -3016,7 +3016,7 @@ fun ChatScreen(
                                     } else openClaudeSetup()
                                 }
                             )
-                        } else if (isClaudeChat && claudeChatState != ClaudeStatus.READY) {
+                        } else if (false && isClaudeChat && claudeChatState != ClaudeStatus.READY) {
                             ai.antigem.ui.claude.ClaudeStatusPrompt(
                                 state = claudeChatState,
                                 error = claudeStatusError,
@@ -3027,7 +3027,7 @@ fun ChatScreen(
                                 onServerLogs = { showLocalServerOutputDialog = true },
                                 serverStarting = serverRestarting
                             )
-                        } else if (isOpenCodeChat && openCodeState != ai.antigem.data.agent.opencode.OpenCodeState.READY) {
+                        } else if (false && isOpenCodeChat && openCodeState != ai.antigem.data.agent.opencode.OpenCodeState.READY) {
                             ai.antigem.ui.agents.AgentSetupPrompt(
                                 agent = ai.antigem.domain.model.AgentKind.OPENCODE,
                                 title = when (openCodeState) {
@@ -3044,7 +3044,7 @@ fun ChatScreen(
                                 secondaryLabel = if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.CHECKING) null else L.common.serverLogs,
                                 onSecondary = { showLocalServerOutputDialog = true }
                             )
-                        } else if (isCodexChat && codexState != ai.antigem.data.agent.codex.CodexState.READY) {
+                        } else if (false && isCodexChat && codexState != ai.antigem.data.agent.codex.CodexState.READY) {
                             ai.antigem.ui.agents.AgentSetupPrompt(
                                 agent = ai.antigem.domain.model.AgentKind.CODEX,
                                 title = when (codexState) {
@@ -3062,7 +3062,7 @@ fun ChatScreen(
                                 secondaryLabel = if (codexState == ai.antigem.data.agent.codex.CodexState.CHECKING) null else L.common.serverLogs,
                                 onSecondary = { showLocalServerOutputDialog = true }
                             )
-                        } else if (ai.antigem.ui.dsh.isDshChatOnScreen() && ai.antigem.ui.dsh.dshStateOnScreen() != ai.antigem.data.agent.dsh.DshState.READY) {
+                        } else if (false && ai.antigem.ui.dsh.isDshChatOnScreen() && ai.antigem.ui.dsh.dshStateOnScreen() != ai.antigem.data.agent.dsh.DshState.READY) {
                             ai.antigem.ui.dsh.DshSetupPromptOnScreen(
                                 entry = agentEntries.firstOrNull { it.agent == ai.antigem.domain.model.AgentKind.DSH },
                                 onServerLogs = { showLocalServerOutputDialog = true }
@@ -3081,7 +3081,7 @@ fun ChatScreen(
                                 actionLabel = if (localState == ai.antigem.data.agent.local.LocalState.CHECKING) null else L.chat.screen.openOnDeviceSettings,
                                 onAction = { navigation.settings(SettingsSection.LOCAL) }
                             )
-                        } else if (isAgyChat && agyNotInstalled) {
+                        } else if (false && isAgyChat && agyNotInstalled) {
                             ai.antigem.ui.agents.AgentSetupPrompt(
                                 agent = ai.antigem.domain.model.AgentKind.AGY,
                                 title = L.chat.screen.antigravityIsNotInstalled,
@@ -3092,7 +3092,7 @@ fun ChatScreen(
                                 secondaryLabel = L.common.serverLogs,
                                 onSecondary = { showLocalServerOutputDialog = true }
                             )
-                        } else if (isAgyChat && customAgy && !systemConnectionState.isReady) {
+                        } else if (false && isAgyChat && customAgy && !systemConnectionState.isReady) {
                             if (agyProvider.busy || agyEntry?.pending == true) {
                                 Text(agyEntry?.label ?: L.common.restarting)
                             } else {
