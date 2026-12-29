@@ -393,33 +393,35 @@ val compressAgyIdeBridge = tasks.register<Exec>("compressAgyIdeBridge") {
 val agyIdeBridgeArmRaw = layout.buildDirectory.file("intermediates/agyIdeBridge/agy_ide_bridge_arm")
 val buildAgyIdeBridgeArm = tasks.register<Exec>("buildAgyIdeBridgeArm") {
   dependsOn(syncBridgeVersion)
-  onlyIf { !isX86 }
   val bridgeSourceDir = layout.projectDirectory.dir("../agy_ide_bridge")
   val rawFile = agyIdeBridgeArmRaw.get().asFile
+  val host = if (System.getProperty("os.name").startsWith("Mac")) "darwin-x86_64" else "linux-x86_64"
+  val sdkDir = androidComponents.sdkComponents.sdkDirectory.get().asFile
+  val ndkRoots = listOfNotNull(System.getenv("ANDROID_NDK_HOME"), System.getenv("ANDROID_NDK_LATEST_HOME")).map(::File) +
+    (sdkDir.resolve("ndk").listFiles()?.sortedByDescending { it.name } ?: emptyList())
+  val armClang = ndkRoots.map { File(it, "toolchains/llvm/prebuilt/$host/bin/armv7a-linux-androideabi24-clang") }.firstOrNull { it.exists() }
+  val skipArm = isX86
+  onlyIf { !skipArm }
 
   doFirst {
     rawFile.parentFile.mkdirs()
-    val host = if (System.getProperty("os.name").startsWith("Mac")) "darwin-x86_64" else "linux-x86_64"
-    val sdkDir = androidComponents.sdkComponents.sdkDirectory.get().asFile
-    val ndkRoots = listOfNotNull(System.getenv("ANDROID_NDK_HOME"), System.getenv("ANDROID_NDK_LATEST_HOME")).map(::File) +
-      (sdkDir.resolve("ndk").listFiles()?.sortedByDescending { it.name } ?: emptyList())
-    val clang = ndkRoots.map { File(it, "toolchains/llvm/prebuilt/$host/bin/armv7a-linux-androideabi24-clang") }.firstOrNull { it.exists() }
-    if (clang != null) {
-      environment("CGO_ENABLED", "1")
-      environment("CC", clang.absolutePath)
-    }
   }
 
   workingDir = bridgeSourceDir.asFile
   environment("GOOS", "android")
   environment("GOARCH", "arm")
   environment("GOARM", "7")
+  if (armClang != null) {
+    environment("CGO_ENABLED", "1")
+    environment("CC", armClang.absolutePath)
+  }
   commandLine("go", "build", "-ldflags=-s -w -checklinkname=0", "-o", rawFile.absolutePath, "main.go")
 }
 
 val compressAgyIdeBridgeArm = tasks.register<Exec>("compressAgyIdeBridgeArm") {
   dependsOn(buildAgyIdeBridgeArm)
-  onlyIf { !isX86 }
+  val skipArm = isX86
+  onlyIf { !skipArm }
   val binDir = layout.projectDirectory.dir("src/main/assets/bin").asFile
   val rawFile = agyIdeBridgeArmRaw.get().asFile
   inputs.file(rawFile)

@@ -1730,7 +1730,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private fun openAgentOf(id: String): AgentKind = store.currentConversation.value?.takeIf { it.id == id }?.agent ?: agentOf(id)
 
     private fun isAgentLocallyReady(agent: AgentKind?): Boolean = when (agent) {
-        AgentKind.CLAUDE -> claudeBackend.status.value == ai.antigem.data.agent.claude.ClaudeStatus.READY
+        AgentKind.CLAUDE -> claudeAccount.state.value == ai.antigem.data.agent.claude.ClaudeStatus.READY
         AgentKind.OPENCODE -> openCodeBackend.state.value == ai.antigem.data.agent.opencode.OpenCodeState.READY
         AgentKind.CODEX -> codexBackend.state.value == ai.antigem.data.agent.codex.CodexState.READY
         AgentKind.DSH -> dshBackend.state.value == ai.antigem.data.agent.dsh.DshState.READY
