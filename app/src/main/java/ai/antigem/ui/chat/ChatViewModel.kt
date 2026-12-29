@@ -1022,13 +1022,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (!isAgentLocallyReady(activeAgent)) {
                     outgoing?.let { finishSend(it.start.id, restore = false) }
                     val directId = chatId?.takeIf { it.isNotBlank() } ?: "direct_${activeAgent.name}"
-                    val workspace = selectedProject.value?.path
                     ai.antigem.data.agent.DirectCloudChatEngine.sendMessage(
                         getApplication(),
                         activeAgent,
                         directId,
                         prepared,
-                        workspace
+                        null
                     )
                     return
                 }
