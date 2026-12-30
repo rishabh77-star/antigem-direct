@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -164,6 +165,13 @@ object DirectCloudChatEngine {
         activeJob?.cancel()
         activeJob = scope.launch {
             try {
+                val initialListing = workspaceDir.listFiles()
+                    ?.sortedBy { it.name }
+                    ?.take(40)
+                    ?.joinToString(", ") { if (it.isDirectory) "${it.name}/" else it.name }
+                    .orEmpty()
+                    .ifEmpty { "(empty)" }
+
                 val history = _messages.value
                     .filter { it.conversationId == convId && it.id != assistantId && it.content.isNotBlank() }
                     .takeLast(14)
@@ -175,8 +183,10 @@ object DirectCloudChatEngine {
                             "content",
                             "You are an AI coding agent inside AntiGem on Android. " +
                                 "Current workspace directory: ${workspaceDir.absolutePath}. " +
-                                "Use write_file, read_file, list_files, and run_command tools whenever building apps, games, scripts, or inspecting files. " +
-                                "When creating web apps or games, write complete self-contained HTML/CSS/JS files into the workspace so the user can preview them directly."
+                                "Workspace files: $initialListing. " +
+                                "Do NOT waste a turn calling list_files on the root unless needed—you already have the file list above. " +
+                                "Use write_file, read_file, and run_command tools directly. " +
+                                "When creating web apps or games, write complete self-contained HTML/CSS/JS files into the workspace immediately."
                         )
                     })
                     for (m in history) {
@@ -202,9 +212,13 @@ object DirectCloudChatEngine {
                         }
                     }
 
-                    val responseJson = callEndpoint(payloadObj)
+                    val responseJson = callEndpointWithRetry(
+                        payloadObj = payloadObj,
+                        assistantId = assistantId,
+                        collectedToolCalls = collectedToolCalls,
+                        currentText = finalContent
+                    )
                     if (responseJson == null && useTools) {
-                        // Retry once without tools if endpoint/model rejects tool schema
                         useTools = false
                         continue
                     }
@@ -215,7 +229,7 @@ object DirectCloudChatEngine {
 
                     val errText = responseJson.optString("_httpError")
                     if (errText.isNotBlank()) {
-                        if (useTools) {
+                        if (useTools && !responseJson.optBoolean("_rateLimited", false)) {
                             useTools = false
                             continue
                         }
@@ -298,6 +312,35 @@ object DirectCloudChatEngine {
         }
     }
 
+    private suspend fun callEndpointWithRetry(
+        payloadObj: JSONObject,
+        assistantId: String,
+        collectedToolCalls: List<ToolCall>,
+        currentText: String
+    ): JSONObject? {
+        for (attempt in 0 until 3) {
+            val res = callEndpoint(payloadObj) ?: return null
+            val code = res.optInt("_httpCode", 200)
+            if (code != 402 && code != 429) return res
+
+            val err = res.optString("_httpError")
+            val retrySec = Regex("""(\d+)\s*s""", RegexOption.IGNORE_CASE)
+                .find(err)?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(3, 55) ?: 45
+
+            for (sec in retrySec downTo 1) {
+                val statusPrefix = if (currentText.isNotBlank()) "$currentText\n\n" else ""
+                updateAssistantMessage(
+                    assistantId,
+                    "${statusPrefix}Free cloud rate limit — retrying automatically in ${sec}s...",
+                    collectedToolCalls,
+                    streaming = true
+                )
+                delay(1000L)
+            }
+        }
+        return callEndpoint(payloadObj)
+    }
+
     private fun callEndpoint(payloadObj: JSONObject): JSONObject? {
         val request = Request.Builder()
             .url("https://text.pollinations.ai/openai")
@@ -308,7 +351,10 @@ object DirectCloudChatEngine {
         return client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                JSONObject().put("_httpError", "Cloud error (HTTP ${response.code}): ${raw.take(200)}")
+                JSONObject()
+                    .put("_httpCode", response.code)
+                    .put("_rateLimited", response.code == 402 || response.code == 429)
+                    .put("_httpError", "Cloud error (HTTP ${response.code}): ${raw.take(200)}")
             } else {
                 runCatching { JSONObject(raw) }.getOrElse {
                     JSONObject().put(

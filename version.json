@@ -45,9 +45,10 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 182,
-    "version_name": "3.0.0-beta.11",
+    "version_code": 183,
+    "version_name": "3.0.0-beta.12",
     "changelog": [
+      "Pre-inject workspace file list and auto-retry HTTP 402/429 rate limits in DirectCloudChatEngine",
       "Fixed send gate blocking chat when local CLI is not installed",
       "Added real file and Termux shell tool execution to DirectCloudChatEngine for all 5 agents",
       "Added 32-bit ARM (armeabi-v7a) support for local Linux bootstrap and Go bridge",
