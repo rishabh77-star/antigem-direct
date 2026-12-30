@@ -60,9 +60,10 @@
     }
   },
   "beta": {
-    "version_code": 182,
-    "version_name": "3.0.0-beta.11",
+    "version_code": 183,
+    "version_name": "3.0.0-beta.12",
     "changelog": [
+      "Pre-inject workspace file list and auto-retry HTTP 402/429 rate limits in DirectCloudChatEngine",
       "Fixed send gate blocking chat when local CLI is not installed",
       "Added real file and Termux shell tool execution to DirectCloudChatEngine for all 5 agents",
       "Added 32-bit ARM (armeabi-v7a) support for local Linux bootstrap and Go bridge",
@@ -79,19 +80,19 @@
       "Fixed the Connect to PC switch ignoring taps. You can now tap anywhere on the row to turn it on or off",
       "REA now detects older JADX installations and checks that each component is installed before reporting success"
     ],
-    "published_at": "2026-12-29T16:40:23Z",
+    "published_at": "2026-12-30T15:18:42Z",
     "assets": {
-      "AntiGem-v3.0.0-beta.11.apk": {
-        "size": 102367285,
-        "sha256": "9e62dd4be68abd0c9474780fb1a8c00a88a012b5904d4a10ee775c762eec9135"
+      "AntiGem-v3.0.0-beta.12.apk": {
+        "size": 102368789,
+        "sha256": "fe81a98d1489d84978f6e7b4008b4c6c00282089edf467a116005fc5e4b4d6dc"
       },
-      "AntiGem-v3.0.0-beta.11-chroot.apk": {
-        "size": 108578065,
-        "sha256": "9dc16f39fd3b256189871081e3e99a9c37eb7c10ed97640fa382dadc98f73488"
+      "AntiGem-v3.0.0-beta.12-chroot.apk": {
+        "size": 108579217,
+        "sha256": "af9704c6c0057342f95b62cf95dbb29b271d544b9e656988280df4779bb1fee7"
       },
-      "AntiGem-v3.0.0-beta.11-x86_64.apk": {
-        "size": 77581490,
-        "sha256": "259d8a85147292c70ded194477556861a6933a0068976d0e1d0297b483d125eb"
+      "AntiGem-v3.0.0-beta.12-x86_64.apk": {
+        "size": 77598930,
+        "sha256": "00187ed8069e5ec33dcbd8810166a1bdadb3edcb421f0ae4fb9b9f4aefe5b9e6"
       }
     }
   },
